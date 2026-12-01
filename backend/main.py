@@ -1,21 +1,21 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from ai_engine import generate_assistant_reply
+try:
+    from backend.ai_engine import generate_assistant_reply
+    from backend.kb_service import fetch_ssd_context
+except ModuleNotFoundError:
+    from ai_engine import generate_assistant_reply
+    from kb_service import fetch_ssd_context
 
-app = FastAPI(title="SSD AI Backend")
+app = FastAPI(title="SSD AI Assistant")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8080",
-        "http://127.0.0.1:8080",
-        "https://sites.google.com",
-        "https://www.google.com",
-    ],
-    allow_origin_regex=r"https://.*\.googleusercontent\.com",
-    allow_credentials=False,
+    allow_origins=["*"],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -31,6 +31,7 @@ def health():
 
 
 @app.post("/api/chat")
-async def chat(req: ChatRequest):
-    reply, _mode = await generate_assistant_reply(req.message)
-    return {"reply": reply}
+async def chat(payload: ChatRequest):
+    context = await fetch_ssd_context(payload.message)
+    reply, mode = await generate_assistant_reply(payload.message, context)
+    return {"reply": reply, "mode": mode}
