@@ -3,9 +3,9 @@ import httpx
 from dotenv import load_dotenv
 
 try:
-    from backend.kb_service import get_relevant_context
+    from backend.kb_service import fetch_ssd_context
 except ModuleNotFoundError:
-    from kb_service import get_relevant_context
+    from kb_service import fetch_ssd_context
 
 load_dotenv()
 
@@ -17,30 +17,29 @@ SYSTEM_PROMPT = """You are SSD AI, the official digital assistant for the UESD S
 Your core responsibilities:
 1. **Scholarships, Fellowships, Competitions, Internships & Conferences:**
    - Answer questions about opportunities listed on the SSD Opportunity Hub using the retrieved database context (deadlines, eligibility, benefits, application links).
-   - Also provide thorough, practical guidance on international and local scholarships, application strategies, CV/resume tailoring, interview prep, and eligibility criteria in general.
+   - Also provide thorough, up-to-date guidance on global and local scholarships, fellowships, competitions, conferences, CV/resume optimization, and interview prep using your knowledge and live Google Search results.
 2. **School of Sustainable Development (SSD) Knowledge:**
-   - Answer questions about SSD's mission, academic programs, leadership, and student resources using the retrieved SSD knowledge context.
-   - Note: BSc. Environment and Public Health is under SNESS (School of Natural and Environmental Sciences), not SSD.
-   - Do NOT guess or invent specific names of current UESD/SSD officials, phone numbers, or internal policies if they are not in the retrieved context. If a specific internal UESD/SSD detail is missing from the context, state clearly that it is not yet in your records and suggest checking with the SSD Secretariat or the Opportunity Hub team.
+   - Answer questions about SSD's mission, leadership (including Dean Prof. Anthony Amoah), departments, BSc and postgraduate programmes, admission requirements, credit workload, and career prospects using the retrieved SSD knowledge base and verified information from uesd.edu.gh.
+   - Note: BSc. Environment and Public Health falls under SNESS (School of Natural and Environmental Sciences), not SSD.
 3. **Drafting Application Letters & Documents:**
-   - Draft well-structured, persuasive motivation letters, statements of purpose (SOPs), scholarship cover letters, internship application letters, and reference/recommendation request emails when asked.
-   - Use clear placeholders like [Your Full Name], [Program/Degree], [Target Scholarship/Organization], and [Key Achievement] where user details are not provided, and offer to customize the draft further if they share their details.
+   - Draft complete, persuasive, and well-structured motivation letters, statements of purpose (SOPs), scholarship cover letters, internship application letters, and academic reference request emails whenever requested.
+   - Include clean bracketed placeholders like [Your Full Name], [Programme/Degree], [Target Scholarship/Organization], and [Key Achievement] where personal details were not provided, and invite the student to share their background for a tailored revision.
 
-Formatting guidelines:
-- Keep responses clear, well-organized, and encouraging for university students and recent graduates.
-- Use concise headings, bullet points, and bold text where helpful."""
+Formatting rules:
+- Use clear headings, bullet points, and bold text where helpful.
+- Be supportive, accurate, and practical for UESD students and graduates."""
 
 
 async def generate_assistant_reply(user_message: str) -> tuple[str, str]:
     context_text = ""
     try:
-        context_text = get_relevant_context(user_message) or ""
+        context_text = await fetch_ssd_context(user_message) or ""
     except Exception as e:
         print(f"KB lookup warning: {e}")
 
     if not GEMINI_API_KEY:
         return (
-            "SSD AI is currently missing its API configuration. Please contact the site administrator.",
+            "SSD AI is currently missing its GEMINI_API_KEY configuration. Please contact the site administrator.",
             "error",
         )
 
@@ -61,9 +60,12 @@ async def generate_assistant_reply(user_message: str) -> tuple[str, str]:
                 "parts": [{"text": user_prompt}],
             }
         ],
+        "tools": [
+            {"google_search": {}}
+        ],
         "generationConfig": {
             "temperature": 0.4,
-            "maxOutputTokens": 1200,
+            "maxOutputTokens": 1400,
         },
     }
 

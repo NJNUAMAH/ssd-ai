@@ -4,7 +4,10 @@ import httpx
 
 async def fetch_ssd_context(query: str) -> str:
     supabase_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
-    supabase_key = os.getenv("SUPABASE_ANON_KEY", "").strip()
+    supabase_key = (
+        os.getenv("SUPABASE_ANON_KEY", "").strip()
+        or os.getenv("SUPABASE_KEY", "").strip()
+    )
 
     if not supabase_url or not supabase_key:
         return ""
@@ -20,11 +23,11 @@ async def fetch_ssd_context(query: str) -> str:
             resp = await client.get(
                 f"{supabase_url}/rest/v1/{table}",
                 headers=headers,
-                params={"select": "*", "limit": "10"},
+                params={"select": "*", "limit": "20"},
             )
             if resp.status_code == 200:
                 rows = resp.json()
                 if isinstance(rows, list) and rows:
-                    chunks.append(f"[{table}]\n" + "\n".join(str(r) for r in rows[:5]))
+                    chunks.append(f"[{table}]\n" + "\n".join(str(r) for r in rows[:20]))
 
     return "\n\n".join(chunks)
