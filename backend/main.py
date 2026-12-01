@@ -1,21 +1,18 @@
-import os
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 try:
     from backend.ai_engine import generate_assistant_reply
-    from backend.kb_service import fetch_ssd_context
 except ModuleNotFoundError:
     from ai_engine import generate_assistant_reply
-    from kb_service import fetch_ssd_context
 
-app = FastAPI(title="SSD AI Assistant")
+app = FastAPI(title="SSD AI Backend")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -25,13 +22,24 @@ class ChatRequest(BaseModel):
     message: str
 
 
+class ChatResponse(BaseModel):
+    reply: str
+    mode: str | None = None
+
+
 @app.get("/health")
-def health():
+async def health_check():
     return {"status": "ok"}
 
 
-@app.post("/api/chat")
-async def chat(payload: ChatRequest):
-    context = await fetch_ssd_context(payload.message)
-    reply, mode = await generate_assistant_reply(payload.message, context)
-    return {"reply": reply, "mode": mode}
+@app.post("/api/chat", response_model=ChatResponse)
+async def chat_endpoint(payload: ChatRequest):
+    user_message = payload.message.strip()
+    if not user_message:
+        raise HTTPException(status_code=400, detail="Message cannot be empty.")
+
+    try:
+        reply, mode = await generate_assistant_reply(user_message)
+        return ChatResponse(reply=reply, mode=mode)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Chat error: {exc}") from exc
