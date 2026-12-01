@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSD AI — Embedded Assistant</title>
+  <style>
+    :root {
+      --ssd-navy: #0b2545;
+      --ssd-navy-dark: #071930;
+      --ssd-gold: #f4b41a;
+      --ssd-gold-hover: #e0a10d;
+      --ssd-surface: #ffffff;
+      --ssd-bg: #f4f7fb;
+      --ssd-border: #dce4ef;
+      --ssd-text: #162436;
+      --ssd-muted: #5a6b82;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: transparent;
+      color: var(--ssd-text);
+    }
+
+    .ssd-embed-shell {
+      width: 100%;
+      height: 100%;
+      min-height: 540px;
+      background: var(--ssd-surface);
+      border: 1px solid var(--ssd-border);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 26px rgba(11, 37, 69, 0.12);
+    }
+
+    .ssd-embed-header {
+      background: var(--ssd-navy);
+      color: #ffffff;
+      padding: 13px 16px;
+      border-bottom: 3px solid var(--ssd-gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ssd-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .ssd-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--ssd-gold);
+      color: var(--ssd-navy);
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ssd-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .ssd-subtitle {
+      font-size: 11px;
+      color: #cbd7e8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ssd-new-btn {
+      background: var(--ssd-gold);
+      color: var(--ssd-navy);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ssd-new-btn:hover {
+      background: var(--ssd-gold-hover);
+    }
+
+    .ssd-error {
+      background: #fdecec;
+      color: #9e1c1c;
+      border-bottom: 1px solid #f5c2c2;
+      padding: 8px 14px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ssd-error.hidden {
+      display: none;
+    }
+
+    .ssd-error button {
+      background: none;
+      border: none;
+      color: #9e1c1c;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .ssd-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      background: var(--ssd-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ssd-welcome {
+      background: var(--ssd-surface);
+      border: 1px solid var(--ssd-border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .ssd-welcome.hidden {
+      display: none;
+    }
+
+    .ssd-welcome h3 {
+      font-size: 14.5px;
+      color: var(--ssd-navy);
+      margin-bottom: 4px;
+    }
+
+    .ssd-welcome p {
+      font-size: 12.5px;
+      color: var(--ssd-muted);
+      margin-bottom: 10px;
+    }
+
+    .ssd-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ssd-chip {
+      text-align: left;
+      background: #f2f6fc;
+      color: var(--ssd-navy);
+      border: 1px solid var(--ssd-border);
+      border-left: 3px solid var(--ssd-gold);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .ssd-chip:hover {
+      background: #e7eef9;
+    }
+
+    .ssd-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 88%;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+    }
+
+    .msg.assistant {
+      align-self: flex-start;
+    }
+
+    .msg-meta {
+      font-size: 10.5px;
+      color: var(--ssd-muted);
+      margin-bottom: 3px;
+    }
+
+    .msg.user .msg-meta {
+      text-align: right;
+    }
+
+    .msg-bubble {
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.user .msg-bubble {
+      background: var(--ssd-navy);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.assistant .msg-bubble {
+      background: var(--ssd-surface);
+      color: var(--ssd-text);
+      border: 1px solid var(--ssd-border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .ssd-footer {
+      padding: 10px 12px;
+      background: var(--ssd-surface);
+      border-top: 1px solid var(--ssd-border);
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .ssd-footer textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--ssd-border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      max-height: 90px;
+      outline: none;
+    }
+
+    .ssd-footer textarea:focus {
+      border-color: var(--ssd-navy);
+    }
+
+    .ssd-send {
+      background: var(--ssd-navy);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ssd-send:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="ssd-embed-shell">
+    <header class="ssd-embed-header">
+      <div class="ssd-brand">
+        <div class="ssd-logo">SSD</div>
+        <div style="min-width:0;">
+          <div class="ssd-title">SSD AI Assistant</div>
+          <div class="ssd-subtitle">UESD School of Sustainable Development</div>
+        </div>
+      </div>
+      <button type="button" id="new-chat-btn" class="ssd-new-btn">New Chat</button>
+    </header>
+
+    <div id="error-banner" class="ssd-error hidden" role="alert">
+      <span id="error-text">Unable to reach SSD AI right now.</span>
+      <button type="button" id="dismiss-error" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <div id="chat-body" class="ssd-body">
+      <div id="welcome-box" class="ssd-welcome">
+        <h3>Ask about UESD SSD &amp; Opportunities</h3>
+        <p>Select a prompt or type your question below:</p>
+        <div class="ssd-chips">
+          <button type="button" class="ssd-chip" data-prompt="What departments, BSc programmes, and Master's programmes are in the School of Sustainable Development at UESD?">
+            UESD SSD BSc &amp; Master's programmes
+          </button>
+          <button type="button" class="ssd-chip" data-prompt="What are the WASSCE, diploma, and mature entry requirements for SSD at UESD?">
+            Entry requirements &amp; credit rules
+          </button>
+          <button type="button" class="ssd-chip" data-prompt="What scholarships, fellowships, and internships fit UESD SSD graduates in Water, Energy, or Sustainable Development?">
+            Scholarships &amp; fellowships for SSD
+          </button>
+        </div>
+      </div>
+      <div id="messages" class="ssd-messages"></div>
+    </div>
+
+    <form id="chat-form" class="ssd-footer">
+      <textarea id="msg-input" rows="1" placeholder="Ask about UESD SSD or scholarships..." required></textarea>
+      <button type="submit" id="send-btn" class="ssd-send">Send</button>
+    </form>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // Replace with your deployed HTTPS backend URL when publishing to Google Sites,
+      // e.g. "https://your-ssd-ai-backend.onrender.com/api/chat"
+      const BACKEND_API_URL = "http://127.0.0.1:8000/api/chat";
+
+      const form = document.getElementById("chat-form");
+      const input = document.getElementById("msg-input");
+      const sendBtn = document.getElementById("send-btn");
+      const chatBody = document.getElementById("chat-body");
+      const messagesEl = document.getElementById("messages");
+      const welcomeBox = document.getElementById("welcome-box");
+      const newChatBtn = document.getElementById("new-chat-btn");
+      const errorBanner = document.getElementById("error-banner");
+      const errorText = document.getElementById("error-text");
+      const dismissError = document.getElementById("dismiss-error");
+      const chips = document.querySelectorAll(".ssd-chip");
+
+      let busy = false;
+
+      function showError(msg) {
+        errorText.textContent = msg;
+        errorBanner.classList.remove("hidden");
+      }
+
+      function hideError() {
+        errorBanner.classList.add("hidden");
+      }
+
+      function nowLabel() {
+        return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+
+      function cleanText(raw) {
+        return String(raw || "")
+          .replace(/^#{1,6}\s*/gm, "")
+          .replace(/\*\*/g, "")
+          .replace(/__/g, "")
+          .trim();
+      }
+
+      function addBubble(role, text) {
+        welcomeBox.classList.add("hidden");
+        const row = document.createElement("div");
+        row.className = `msg ${role}`;
+
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+        meta.textContent = `${role === "user" ? "You" : "SSD AI"} · ${nowLabel()}`;
+
+        const bubble = document.createElement("div");
+        bubble.className = "msg-bubble";
+        bubble.textContent = role === "assistant" ? cleanText(text) : text;
+
+        row.appendChild(meta);
+        row.appendChild(bubble);
+        messagesEl.appendChild(row);
+        chatBody.scrollTop = chatBody.scrollHeight;
+        return bubble;
+      }
+
+      function resizeInput() {
+        input.style.height = "auto";
+        input.style.height = `${Math.min(input.scrollHeight, 90)}px`;
+      }
+
+      async function sendPrompt(raw) {
+        const text = (raw || "").trim();
+        if (!text || busy) return;
+
+        hideError();
+        busy = true;
+        sendBtn.disabled = true;
+
+        addBubble("user", text);
+        input.value = "";
+        resizeInput();
+
+        const thinkingBubble = addBubble("assistant", "Thinking...");
+
+        try {
+          const res = await fetch(BACKEND_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          thinkingBubble.textContent = cleanText(data.reply || data.response || "No response received.");
+        } catch (err) {
+          thinkingBubble.parentElement.remove();
+          showError("Unable to reach SSD AI right now. Check the backend URL or connection.");
+        } finally {
+          busy = false;
+          sendBtn.disabled = false;
+          chatBody.scrollTop = chatBody.scrollHeight;
+          input.focus();
+        }
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        sendPrompt(input.value);
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendPrompt(input.value);
+        }
+      });
+
+      input.addEventListener("input", resizeInput);
+
+      chips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          sendPrompt(chip.getAttribute("data-prompt") || chip.textContent);
+        });
+      });
+
+      newChatBtn.addEventListener("click", () => {
+        if (busy) return;
+        hideError();
+        messagesEl.innerHTML = "";
+        welcomeBox.classList.remove("hidden");
+        input.value = "";
+        resizeInput();
+      });
+
+      dismissError.addEventListener("click", hideError);
+    })();
+  </script>
+</body>
+</html>

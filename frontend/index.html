@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSD AI — UESD School of Sustainable Development Assistant</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Lightweight local preview backdrop simulating the SSD Opportunity Hub -->
+  <main class="hub-preview">
+    <div class="hub-preview-card">
+      <span class="hub-badge">UESD · SCHOOL OF SUSTAINABLE DEVELOPMENT</span>
+      <h1>SSD Opportunity Hub</h1>
+      <p>
+        Explore scholarships, fellowships, internships, and official information about
+        the School of Sustainable Development at the University of Environment and
+        Sustainable Development (Somanya, Ghana).
+      </p>
+      <button type="button" id="open-widget-cta" class="hub-cta-btn">
+        Open SSD AI Assistant
+      </button>
+    </div>
+  </main>
+
+  <!-- Floating Launcher Button (Bottom-Right) -->
+  <button
+    type="button"
+    id="ssd-ai-launcher"
+    class="ssd-ai-launcher"
+    aria-label="Toggle SSD AI Assistant"
+    aria-expanded="false"
+  >
+    <span class="ssd-ai-launcher-badge">SSD</span>
+    <span class="ssd-ai-launcher-text">Ask SSD AI</span>
+  </button>
+
+  <!-- Collapsible Chat Drawer -->
+  <section
+    id="ssd-ai-drawer"
+    class="ssd-ai-drawer is-hidden"
+    role="dialog"
+    aria-label="SSD AI Opportunity Assistant"
+  >
+    <header class="ssd-ai-header">
+      <div class="ssd-ai-brand">
+        <div class="ssd-ai-logo">SSD</div>
+        <div>
+          <div class="ssd-ai-title-row">
+            <h2>SSD AI</h2>
+            <span class="ssd-ai-tag">ASSISTANT</span>
+          </div>
+          <p class="ssd-ai-subtitle">UESD School of Sustainable Development</p>
+        </div>
+      </div>
+
+      <div class="ssd-ai-actions">
+        <button type="button" id="new-chat-btn" class="ssd-ai-btn-gold" title="Start a new conversation">
+          New Chat
+        </button>
+        <button type="button" id="close-drawer-btn" class="ssd-ai-btn-close" aria-label="Minimize chat">
+          &times;
+        </button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="ssd-ai-error is-hidden" role="alert">
+      <span id="error-message">Unable to reach SSD AI right now.</span>
+      <button type="button" id="dismiss-error-btn" aria-label="Dismiss error">&times;</button>
+    </div>
+
+    <div id="chat-body" class="ssd-ai-body">
+      <div id="welcome-panel" class="ssd-ai-welcome">
+        <h3>Ask anything about SSD &amp; Opportunities</h3>
+        <p>Get instant answers on UESD SSD programmes, admissions, or scholarships:</p>
+
+        <div class="ssd-ai-chips">
+          <button
+            type="button"
+            class="suggested-chip"
+            data-prompt="What departments, BSc programmes, and Master's programmes are in the School of Sustainable Development at UESD?"
+          >
+            UESD SSD BSc &amp; Master's programmes
+          </button>
+          <button
+            type="button"
+            class="suggested-chip"
+            data-prompt="What are the WASSCE, diploma, and mature entry requirements for SSD at UESD?"
+          >
+            Entry requirements &amp; credit rules
+          </button>
+          <button
+            type="button"
+            class="suggested-chip"
+            data-prompt="What scholarships, fellowships, and internships fit UESD SSD graduates in Water, Energy, or Sustainable Development?"
+          >
+            Scholarships &amp; fellowships for SSD
+          </button>
+        </div>
+      </div>
+
+      <div id="chat-messages" class="ssd-ai-messages"></div>
+    </div>
+
+    <form id="chat-form" class="ssd-ai-footer">
+      <textarea
+        id="message-input"
+        rows="1"
+        placeholder="Ask about UESD SSD or scholarships..."
+        required
+      ></textarea>
+      <button type="submit" id="send-btn" class="ssd-ai-send-btn">Send</button>
+    </form>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
