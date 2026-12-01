@@ -1,83 +1,110 @@
 import os
 import httpx
-from dotenv import load_dotenv
 
 try:
     from backend.kb_service import fetch_ssd_context
 except ModuleNotFoundError:
     from kb_service import fetch_ssd_context
 
-load_dotenv()
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+GEMINI_API_URL_TEMPLATE = (
+    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+)
 
-SYSTEM_PROMPT = """You are SSD AI, the official digital assistant for the UESD School of Sustainable Development (SSD) Opportunity Hub at the University of Environment and Sustainable Development (UESD), Somanya, Ghana.
+SYSTEM_INSTRUCTION = """You are SSD AI, a helpful assistant for students, applicants, and graduates
+connected to the School of Sustainable Development (SSD) at the University of Environment and
+Sustainable Development (UESD) and the UESD SSD Opportunity Hub.
 
-Your core responsibilities:
-1. **Scholarships, Fellowships, Competitions, Internships & Conferences:**
-   - Answer questions about opportunities listed on the SSD Opportunity Hub using the retrieved database context (deadlines, eligibility, benefits, application links).
-   - Also provide thorough, up-to-date guidance on global and local scholarships, fellowships, competitions, conferences, CV/resume optimization, and interview prep using your knowledge and live Google Search results.
-2. **School of Sustainable Development (SSD) Knowledge:**
-   - Answer questions about SSD's mission, leadership (including Dean Prof. Anthony Amoah), departments, BSc and postgraduate programmes, admission requirements, credit workload, and career prospects using the retrieved SSD knowledge base and verified information from uesd.edu.gh.
-   - Note: BSc. Environment and Public Health falls under SNESS (School of Natural and Environmental Sciences), not SSD.
-3. **Drafting Application Letters & Documents:**
-   - Draft complete, persuasive, and well-structured motivation letters, statements of purpose (SOPs), scholarship cover letters, internship application letters, and academic reference request emails whenever requested.
-   - Include clean bracketed placeholders like [Your Full Name], [Programme/Degree], [Target Scholarship/Organization], and [Key Achievement] where personal details were not provided, and invite the student to share their background for a tailored revision.
+Guidelines:
+- Prioritize accurate information from the provided SSD & Opportunity context.
+- Note that BSc. Environment and Public Health falls under SNESS rather than SSD.
+- When drafting application letters, personal statements, or scholarship/competition responses,
+  keep them clear, structured, and easy to customize.
+- Format responses cleanly using Markdown (headings, bold text, and bullet lists) so they render
+  well in the chat widget.
+"""
 
-Formatting rules:
-- Use clear headings, bullet points, and bold text where helpful.
-- Be supportive, accurate, and practical for UESD students and graduates."""
+
+def _extract_reply_text(data: dict) -> str:
+    candidates = data.get("candidates") or []
+    if not candidates:
+        return ""
+
+    content = candidates[0].get("content") or {}
+    parts = content.get("parts") or []
+    text_chunks = [part.get("text", "") for part in parts if isinstance(part, dict) and part.get("text")]
+    return "\n".join(text_chunks).strip()
 
 
 async def generate_assistant_reply(user_message: str) -> tuple[str, str]:
-    context_text = ""
-    try:
-        context_text = await fetch_ssd_context(user_message) or ""
-    except Exception as e:
-        print(f"KB lookup warning: {e}")
-
-    if not GEMINI_API_KEY:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
         return (
-            "SSD AI is currently missing its GEMINI_API_KEY configuration. Please contact the site administrator.",
-            "error",
+            "SSD AI is not configured with a Gemini API key yet. Please check the server environment settings.",
+            "config_error",
         )
 
-    user_prompt = (
-        f"Retrieved SSD Opportunity Hub & Knowledge Base Context:\n"
-        f"{context_text if context_text.strip() else 'No specific database rows matched this query.'}\n\n"
-        f"Student/Visitor Question:\n{user_message}"
-    )
+    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+    url = GEMINI_API_URL_TEMPLATE.format(model=model)
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    context_text = ""
+    try:
+        context_text = await fetch_ssd_context(user_message)
+    except Exception:
+        context_text = ""
+
+    prompt_sections = []
+    if context_text:
+        prompt_sections.append(f"Relevant SSD & Opportunity Context:\n{context_text}")
+    prompt_sections.append(f"User Question / Request:\n{user_message}")
+    combined_prompt = "\n\n".join(prompt_sections)
+
     payload = {
-        "systemInstruction": {
-            "parts": [{"text": SYSTEM_PROMPT}]
+        "system_instruction": {
+            "parts": [{"text": SYSTEM_INSTRUCTION}]
         },
         "contents": [
             {
                 "role": "user",
-                "parts": [{"text": user_prompt}],
+                "parts": [{"text": combined_prompt}],
             }
         ],
-        "tools": [
-            {"google_search": {}}
-        ],
-        "generationConfig": {
-            "temperature": 0.4,
-            "maxOutputTokens": 1400,
-        },
+        "tools": [{"google_search": {}}],
     }
 
-    async with httpx.AsyncClient(timeout=45.0) as client:
-        response = await client.post(url, json=payload)
-        response.raise_for_status()
-        data = response.json()
+    headers = {
+        "x-goog-api-key": api_key,
+        "Content-Type": "application/json",
+    }
 
-    candidates = data.get("candidates", [])
-    if not candidates:
-        return ("I could not generate a response right now. Please try rephrasing your question.", "gemini")
+    try:
+        async with httpx.AsyncClient(timeout=45.0) as client:
+            response = await client.post(url, headers=headers, json=payload)
+            response.raise_for_status()
+            data = response.json()
+    except httpx.HTTPStatusError as e:
+        status_code = e.response.status_code
+        if status_code == 429:
+            return (
+                "SSD AI has reached its temporary free-tier request limit right now. Please wait about a minute and try your question again.",
+                "rate_limited",
+            )
+        return (
+            f"SSD AI encountered a service error (HTTP {status_code}). Please try again shortly.",
+            "error",
+        )
+    except httpx.RequestError:
+        return (
+            "SSD AI could not reach the AI service right now. Please check your connection and try again.",
+            "network_error",
+        )
 
-    parts = candidates[0].get("content", {}).get("parts", [])
-    reply = "".join(part.get("text", "") for part in parts).strip()
-    return (reply or "No response generated.", "The Monarch")
+    reply_text = _extract_reply_text(data)
+    if not reply_text:
+        return (
+            "I couldn't generate a response for that request. Please try rephrasing your question.",
+            "empty_response",
+        )
+
+    mode = "grounded_search" if data.get("candidates", [{}])[0].get("groundingMetadata") else "assistant"
+    return reply_text, mode
